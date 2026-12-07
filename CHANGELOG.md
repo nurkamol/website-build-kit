@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08 — 0.2.3: the template's lockfile clears two new advisories
+
+- **A new site no longer starts with a high in `npm audit`.** The Monday audit went red on two
+  advisories newer than any commit here: `ws` before 8.23 (memory exhaustion through unbounded pong
+  replies, **high**), reached through `wrangler`, `miniflare` and `@cloudflare/vite-plugin`; and
+  `fast-xml-parser` 5.12.0 (quadratic-time denial of service in its validator, moderate), through
+  `@astrojs/rss`. The lockfile now pins `ws` 8.23.1, `wrangler` 4.171.0, `@cloudflare/vite-plugin`
+  1.72.1, `miniflare` 5.20261201.0-beta and `fast-xml-parser` 5.12.1, all inside the ranges
+  `package.json` already allowed. A site scaffolded from 0.2.2 inherits the old pins: run `npm update
+  ws wrangler @cloudflare/vite-plugin miniflare fast-xml-parser` in it, then `npm audit --omit=dev`
+- Nothing else changed. The console, the Desktop extension and the skill are the same as 0.2.2
+
 ## 2026-11-25 — 0.2.2: Claude Desktop makes the site, and an empty folder counts as empty
 
 - **`make_site`: Claude Desktop can make the site.** A fourth console tool scaffolds a new site into the
