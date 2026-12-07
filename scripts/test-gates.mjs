@@ -48,7 +48,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, chmodSync,
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RESET = '\x1b[0m';
 const RED = '\x1b[31m';
@@ -837,7 +837,7 @@ gate('documents are listed for a human, never matched to a page', {
 /* recon's filter for archived URLs. Untestable through recon itself — it asks
    the real Wayback Machine — so the classifier is checked directly. */
 {
-  const { archivedKind } = await import(join(TEMPLATE_SCRIPTS, 'lib', 'inventory.mjs'));
+  const { archivedKind } = await import(pathToFileURL(join(TEMPLATE_SCRIPTS, 'lib', 'inventory.mjs')).href);
   currentGate = 'recon — which archived URLs reach the inventory';
   for (const [path, want] of [
     ['/wp-content/uploads/2019/04/annual-report.pdf', 'document'],
