@@ -408,6 +408,39 @@ add(
         : 'no pa11y runner here, so there is no two-scheme claim to be wrong',
 );
 
+/* ── D10 · recon keeps the old site's documents ───────────────────────────── */
+
+/*
+ * ⚠ A PDF THE INVENTORY NEVER HELD CANNOT BE CHECKED BY ANYTHING DOWNSTREAM.
+ *
+ *   recon dropped every archived URL with a file extension as an asset — PDFs
+ *   with the images — until 0.2.4. An old report or price list under
+ *   /wp-content/uploads/ is often the most-linked URL a small site has, and
+ *   nothing on the new site links to it, so verify, redirects and misses never
+ *   saw it 404. Raised by a reader on r/astrojs, then confirmed by reading
+ *   recon, which had filtered `.pdf` out by name.
+ *
+ *   It matters most on a site mid-migration: the inventory it already has is
+ *   short, and re-running recon with the current scripts fixes it before launch.
+ */
+const reconSrc = read(join('scripts', 'recon.mjs'));
+const keepsDocuments = !!reconSrc && /archived[K]ind/.test(reconSrc);
+const hasInventory = existsSync(join('recon', 'urls.txt'));
+add(
+  'D10',
+  "recon keeps the old site's documents",
+  !reconSrc ? 'n/a' : keepsDocuments ? 'ok' : 'drift',
+  !reconSrc
+    ? 'no recon here, so there is no inventory to be short'
+    : keepsDocuments
+      ? 'PDFs and office files reach recon/urls.txt and recon/preserved.md, and verify checks each one'
+      : "⚠ this recon drops the old site's PDFs and office files with its images, so verify, redirects and misses never see them 404. " +
+        'Copy scripts/recon.mjs, scripts/redirects.mjs and scripts/lib/inventory.mjs from the current kit' +
+        (hasInventory
+          ? ' — this site has an inventory from the old recon: re-run it before go-live, or after launch read `npm run misses` for old documents that now 404'
+          : ''),
+);
+
 /* ── report ───────────────────────────────────────────────────────────────── */
 
 if (json) {

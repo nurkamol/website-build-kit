@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-08 — 0.2.4: recon keeps the old site's PDFs
+
+- **recon dropped every document on the old site.** It filtered archived URLs with a file extension
+  as assets, and `.pdf` was on that list by name, beside `.jpg` and `.css`. An old report, price list
+  or menu under `/wp-content/uploads/` is often the most-linked URL a small site has and can rank on
+  its own; nothing on the new site links to it, so nothing noticed it 404 after cutover —
+  it never reached `recon/urls.txt`, which `verify`, `redirects` and `misses` all read. PDFs and office
+  files are kept now, listed in a new **Documents** section of `recon/preserved.md` with what to do,
+  and checked by `verify`'s coverage. Images, styles, scripts and fonts are still dropped. Raised by a
+  reader on r/astrojs
+- **`redirects` never matches a document to a page.** `about-us-report.pdf` scores high against
+  `/about-us/`, and that 301 looks like it works while the report is gone. Documents are listed for a
+  human instead, and one already copied into `public/` at the same path counts as kept
+- **`check:drift` D10** reports a recon that still drops documents, and on a site with an inventory
+  already written says to re-run it before go-live — or, once live, to read `npm run misses`
+- The console's lockfile pins `cross-spawn` 7.1.2 (Dependabot). The 0.2.3 Desktop bundle already
+  carried it, and the console server never calls it — only the MCP SDK's client does
+
 ## 2026-12-08 — 0.2.3: the template's lockfile clears two new advisories
 
 - **A new site no longer starts with a high in `npm audit`.** The Monday audit went red on two

@@ -4818,6 +4818,43 @@ gate('a site with no pa11y runner is not reported as one scheme short', {
   contains: 'no two-scheme claim to be wrong',
 });
 
+/*
+ * ── D10 · a recon that drops the old site's PDFs ──────────────────────────
+ *
+ * The inventory is the input to verify, redirects and misses, so a document it
+ * never held is one nothing downstream can check. A site mid-migration with an
+ * inventory already written is told to re-run it.
+ */
+const OLD_RECON = "const x = fromWayback.filter((u) => !/\\.(jpe?g|png|pdf)(\\?|$)/i.test(u));\n";
+gate('a recon that drops documents reads as drift, and a written inventory is named', {
+  script: 'check-drift.mjs',
+  files: {
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.2.3' } }),
+    'scripts/optimize-media.mjs': CURRENT_PIPELINE,
+    'scripts/check-contrast.mjs': KIT_CONTRAST,
+    'scripts/recon.mjs': OLD_RECON,
+    'recon/urls.txt': '/about/\n',
+    'src/pages/index.astro': '<p>x</p>\n',
+  },
+  setup: initRepo,
+  expect: 0,
+  contains: 're-run it before go-live',
+});
+
+gate('a recon that keeps documents is not reported', {
+  script: 'check-drift.mjs',
+  files: {
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.2.4' } }),
+    'scripts/optimize-media.mjs': CURRENT_PIPELINE,
+    'scripts/check-contrast.mjs': KIT_CONTRAST,
+    'scripts/recon.mjs': "import { archivedKind } from './lib/inventory.mjs';\n",
+    'src/pages/index.astro': '<p>x</p>\n',
+  },
+  setup: initRepo,
+  expect: 0,
+  contains: 'nothing behind',
+});
+
 gate('an unstamped site is named as such', {
   script: 'check-drift.mjs',
   files: { 'package.json': JSON.stringify({ name: 'x' }), 'src/pages/index.astro': '<p>x</p>\n' },
