@@ -105,7 +105,12 @@ diff after cutover rather than an argument. Optional — see §7.
 `recon/preserved.md` and `recon/integrations.md`. It resolves which sitemap filename is canonical, pulls URLs the
 current sitemap has forgotten out of the Wayback Machine, and detects the analytics IDs and
 vendors in §1b below. **It never reports a failed archive lookup as "no archived URLs"** —
-that distinction is the whole point of consulting it. It also fetches the old site's own
+that distinction is the whole point of consulting it. **Documents are kept, images are not.**
+An old PDF under `/wp-content/uploads/` — a report, a price list, a menu — is often the most-linked
+URL a small site has and can rank on its own, and nothing on the new site links to it, so nothing
+notices it 404. recon lists every PDF and office file in `recon/preserved.md` and puts them in the
+inventory, so `verify` checks each one; `redirects` never fuzzy-matches one to a page. Copy each into
+`public/` at the same path, or 301 it to where the file lives now. It also fetches the old site's own
 stylesheets and scripts: one that 404s means the old site is already broken (usually a stale
 page cache), and every capture after it would record the breakage as the design.
 

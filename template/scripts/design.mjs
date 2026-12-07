@@ -158,7 +158,7 @@ const PROBE_VERSION = 2;
 const CACHE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 const TASK_TIMEOUT_MS = 180000;
 
-const NOT_A_PAGE = /\.(pdf|xml|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
+const NOT_A_PAGE = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|epub|xml|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
 
 /* Cookie banners from the common WordPress consent plugins and CMPs. Hidden so
    the menu capture sees the menu; never clicked, because accepting on the

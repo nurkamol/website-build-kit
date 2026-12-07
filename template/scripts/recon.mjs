@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { CLIENT_DIR, CLIENT_DIR_README, askClientMarkdown, detectPlatform, detectPlugins } from './lib/platform.mjs';
 import { blockedReason } from './lib/hosts.mjs';
-import { GONE_TAG } from './lib/inventory.mjs';
+import { DOCUMENT_FILE, GONE_TAG, archivedKind } from './lib/inventory.mjs';
 import { PRESERVED } from './lib/preserved.mjs';
 
 const RESET = '[0m';
@@ -297,8 +297,9 @@ if (useWayback) {
         return false;
       }
     })
-    /* Assets are not routes. A redirect map for .jpg files is noise. */
-    .filter((u) => !/\.(jpe?g|png|gif|svg|webp|css|js|ico|woff2?|ttf|pdf|zip|mp4)(\?|$)/i.test(u))
+    /* Assets are not routes — a redirect map for .jpg files is noise. Documents
+       are: an old PDF can hold more backlinks than any page. lib/inventory.mjs. */
+    .filter((u) => archivedKind(new URL(u).pathname) !== 'asset')
     /*
      * Neither is platform plumbing. The archive is full of /wp-includes/,
      * /cdn-cgi/ and xmlrpc.php — they were never pages, nobody links to them,
@@ -380,6 +381,24 @@ if (goneList.length) {
   );
 }
 
+/*
+ * Documents get their own list, because the fix is not a page. Each one is
+ * served from public/ at the same path or 301'd to where it lives now — and a
+ * PDF nobody rebuilt is invisible to every check that starts from the new
+ * site's routes.
+ */
+const extraState = new Map(extraStatus.map((r) => [r.path, r.status]));
+const documents = all
+  .filter((p) => DOCUMENT_FILE.test(p))
+  .map((p) => ({ path: p, source: sitemapPaths.has(p) ? 'sitemap' : 'Wayback', status: extraState.get(p) }));
+if (documents.length) {
+  console.log(
+    `  ${YELLOW}!${RESET} ${documents.length} document(s) — PDFs and office files people link to\n` +
+      `      ${DIM}${documents.slice(0, 5).map((d) => d.path).join('  ')}${documents.length > 5 ? ` … +${documents.length - 5}` : ''}${RESET}\n` +
+      `      ${DIM}Each needs the same path in public/, or a 301 to where it lives now. ${OUT}/preserved.md${RESET}`,
+  );
+}
+
 /* ── 3. Paths other systems point at ──────────────────────────────────── */
 section('Preserved paths');
 
@@ -456,6 +475,19 @@ writeFileSync(
       ? '| Path | Now | Why it matters |\n| --- | --- | --- |\n' +
         present.map((p) => `| \`${p.path}\` | ${p.status}${p.location ? ` → \`${p.location}\`` : ''} | ${p.why} |`).join('\n') + '\n\n'
       : '_None of the usual ones respond._\n\n') +
+    `## Documents\n\n` +
+    (documents.length
+      ? `PDFs and office files the old site served. Nothing on the new site links to them, so nothing\n` +
+        `notices when they 404 — but other sites, old emails and search results do. Copy each into\n` +
+        `\`public/\` at the **same path**, or 301 it to where it lives now. Never to the homepage.\n` +
+        `They are in \`urls.txt\` too, so \`verify\` checks every one.\n\n` +
+        '| Path | Found in | Old site now |\n| --- | --- | --- |\n' +
+        documents
+          .map((d) => `| \`${d.path}\` | ${d.source} | ${d.status === undefined ? (d.source === 'sitemap' ? 'listed' : 'not checked') : d.status === 404 ? '404 — still linked' : d.status || 'no answer'} |`)
+          .join('\n') + '\n\n'
+      : useWayback
+        ? '_None in the sitemap or the Wayback Machine._\n\n'
+        : '_None in the sitemap. `--no-wayback`: documents only the archive knows about were not looked for._\n\n') +
     `## Verification\n\n` +
     (metas.length
       ? '| Method | Token |\n| --- | --- |\n' +

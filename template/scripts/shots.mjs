@@ -77,7 +77,7 @@ const DEFAULT_LIMIT = 40;
 
 /* Paths in recon/urls.txt that are not pages. A PDF opens in a viewer and a
    sitemap renders as a wall of XML; neither is a screenshot of anything. */
-const NOT_A_PAGE = /\.(pdf|xml|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
+const NOT_A_PAGE = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|epub|xml|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
 
 const args = process.argv.slice(2);
 const only = (args.find((a) => a.startsWith('--only=')) ?? '').replace('--only=', '');

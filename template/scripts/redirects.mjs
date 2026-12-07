@@ -24,7 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { discoverRoutes } from './lib/routes.mjs';
-import { readInventory } from './lib/inventory.mjs';
+import { DOCUMENT_FILE, readInventory } from './lib/inventory.mjs';
 import { HIGH, MACHINE, MUST_404, REVIEW, similarity } from './lib/path-match.mjs';
 
 const RESET = '[0m';
@@ -87,6 +87,7 @@ const review = [];
 const none = [];
 const must404 = [];
 const machine = [];
+const documents = [];
 
 const newSet = new Set(newPaths);
 
@@ -101,6 +102,17 @@ for (const path of oldPaths) {
   }
   if (MACHINE.test(path)) {
     machine.push(path);
+    continue;
+  }
+  /*
+   * A PDF is never matched to a page on slug similarity. The person following
+   * a link to annual-report-2021.pdf wants the report, and a 301 to /about/
+   * that scores 62% sends them somewhere that looks like it worked. Served from
+   * public/ at the same path, it needs nothing; otherwise a human picks.
+   */
+  if (DOCUMENT_FILE.test(path)) {
+    if (existsSync(`public${decodeURIComponent(path)}`)) kept.push(path);
+    else documents.push(path);
     continue;
   }
 
@@ -131,6 +143,7 @@ console.log(`  ${GREEN}✓${RESET} ${high.length.toString().padStart(4)}  high c
 console.log(`  ${YELLOW}!${RESET} ${review.length.toString().padStart(4)}  need a human`);
 console.log(`  ${RED}✗${RESET} ${none.length.toString().padStart(4)}  no candidate`);
 if (must404.length) console.log(`  ${DIM}·${RESET} ${must404.length.toString().padStart(4)}  admin paths — must 404, never redirect`);
+if (documents.length) console.log(`  ${YELLOW}!${RESET} ${documents.length.toString().padStart(4)}  documents — copy into public/ at the same path, or redirect by hand`);
 if (machine.length) console.log(`  ${DIM}·${RESET} ${machine.length.toString().padStart(4)}  machine-readable — regenerate, do not redirect`);
 
 /* ── Write the proposal ────────────────────────────────────────────────── */
@@ -197,6 +210,19 @@ if (machine.length) {
   lines.push('');
 }
 
+if (documents.length) {
+  lines.push(
+    '# ── Documents: not matched to pages ────────────────────────────────────',
+    '# PDFs and office files people link to. Copy each into public/ at the SAME',
+    '# path and it needs no rule (re-run this and it moves to "already exist").',
+    '# Otherwise write the 301 to where the file lives now. Never to a page that',
+    '# merely shares words with the filename, and never to the homepage.',
+    '',
+  );
+  for (const p of documents) lines.push(`# ⚠ document   ${p}`);
+  lines.push('');
+}
+
 mkdirSync('recon', { recursive: true });
 writeFileSync(OUT, lines.join('\n'));
 
@@ -207,9 +233,9 @@ console.log(
     `  rule returns its declared status AND that its target actually resolves.${RESET}`,
 );
 
-if (review.length || none.length) {
+if (review.length || none.length || documents.length) {
   console.log(
-    `\n${YELLOW}⚠${RESET} ${review.length + none.length} path(s) need a decision. ` +
+    `\n${YELLOW}⚠${RESET} ${review.length + none.length + documents.length} path(s) need a decision. ` +
       `${DIM}They are the ones that lose traffic silently.${RESET}`,
   );
 }

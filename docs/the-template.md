@@ -225,6 +225,7 @@ where you look at half-finished work.
 - [ ] `npm run extract` — captured HTML into markdown, then read the flagged pages
 - [ ] Redirect map in `public/_redirects` from `recon/urls.txt`. Never to the homepage
 - [ ] Sitemap filename from `recon/preserved.md` — emit at the old path or 301 to it
+- [ ] Documents from `recon/preserved.md` — every old PDF copied into `public/` at the same path, or 301'd to where it lives now
 
 **Data and config**
 

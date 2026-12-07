@@ -102,3 +102,26 @@ export function readInventory(readFileSync, file = 'recon/urls.txt') {
   const parsed = parseInventory(text);
   return parsed.live.length || parsed.gone.length ? parsed : null;
 }
+
+/*
+ * ── DOCUMENTS ARE URLS, NOT ASSETS ─────────────────────────────────────────
+ * recon used to drop every archived URL with a file extension — `.jpg`, `.css`
+ * and `.pdf` alike — because a redirect map of image files is noise. A PDF is
+ * not an image. An old report or price list under /wp-content/uploads/ is often
+ * the most-linked thing a small site has, it can rank on its own, and nothing
+ * on the new site links to it, so nothing ever notices it 404ing. It was
+ * dropped before the inventory was written, which means verify's coverage check,
+ * `redirects` and `misses` never saw it either.
+ *
+ * Images, styles, scripts and fonts are still dropped: the new build has its
+ * own, and their old URLs carry no search traffic worth a rule.
+ */
+export const DOCUMENT_FILE = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|epub)$/i;
+const ASSET = /\.(jpe?g|png|gif|svg|webp|avif|bmp|tiff?|css|js|map|ico|woff2?|ttf|otf|eot|zip|mp4|webm|mov|mp3|wav)$/i;
+
+/** What an archived path is: a page, a document someone links to, or an asset the new build replaces. */
+export function archivedKind(pathname) {
+  if (DOCUMENT_FILE.test(pathname)) return 'document';
+  if (ASSET.test(pathname)) return 'asset';
+  return 'page';
+}

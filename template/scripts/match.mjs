@@ -144,7 +144,7 @@ const MAX_DROPDOWNS = 8; // top-level nav items hovered per side
 const MAX_PINS = 24; // parallax layers pinned at their centred position per page — each costs a scroll and two frames
 
 /* Not pages — same list as shots. */
-const NOT_A_PAGE = /\.(pdf|xml|kml|kmz|rss|atom|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
+const NOT_A_PAGE = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|epub|xml|kml|kmz|rss|atom|txt|json|zip|gz|csv|ico|png|jpe?g|gif|webp|avif|svg|mp4|webm|woff2?)$/i;
 
 /* Identifies the fetches for what they are. A person reading the old site's
    access log should be able to tell this was a comparison, not an attack. */

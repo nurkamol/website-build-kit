@@ -812,6 +812,49 @@ gate('never writes public/_redirects', {
   },
 });
 
+/*
+ * A document is never fuzzy-matched to a page. `about-us-report.pdf` scores high
+ * against /about-us/, and a 301 there looks like it works while the report is
+ * gone. One already copied into public/ at the same path needs no rule at all.
+ */
+gate('documents are listed for a human, never matched to a page', {
+  script: 'redirects.mjs',
+  files: {
+    ...distRoutes,
+    'recon/urls.txt': '/about-us/\n/wp-content/uploads/2021/03/about-us-report.pdf\n/wp-content/uploads/price-list.pdf\n',
+    'public/wp-content/uploads/price-list.pdf': '%PDF-1.4\n',
+  },
+  expect: 0,
+  then: (dir) => {
+    const body = readFileSync(join(dir, 'recon/redirects.proposed'), 'utf8');
+    if (/^\/wp-content\/uploads\/2021\/03\/about-us-report\.pdf\s/m.test(body)) return 'proposed a live 301 for a PDF';
+    if (!/# ⚠ document\s+\/wp-content\/uploads\/2021\/03\/about-us-report\.pdf/.test(body)) return 'the PDF is not listed as a document';
+    if (/price-list\.pdf/.test(body)) return 'a PDF already in public/ at the same path was still listed';
+    return null;
+  },
+});
+
+/* recon's filter for archived URLs. Untestable through recon itself — it asks
+   the real Wayback Machine — so the classifier is checked directly. */
+{
+  const { archivedKind } = await import(join(TEMPLATE_SCRIPTS, 'lib', 'inventory.mjs'));
+  currentGate = 'recon — which archived URLs reach the inventory';
+  for (const [path, want] of [
+    ['/wp-content/uploads/2019/04/annual-report.pdf', 'document'],
+    ['/files/Price-List.XLSX', 'document'],
+    ['/downloads/brochure.docx', 'document'],
+    ['/wp-content/uploads/2019/04/hero.jpg', 'asset'],
+    ['/wp-content/themes/x/style.css', 'asset'],
+    ['/services/drain-cleaning/', 'page'],
+    ['/about', 'page'],
+  ]) {
+    check(`${path} is ${want === 'asset' ? 'an asset' : `a ${want}`}`, () => {
+      const got = archivedKind(path);
+      return got === want ? null : `classified as ${got}`;
+    });
+  }
+}
+
 /* ────────────────────────────────────────────────────────────────────────
  * extract — captured HTML to markdown
  * ──────────────────────────────────────────────────────────────────────── */
