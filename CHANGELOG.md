@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-08 — 0.2.5: production noindex on API routes and llms.txt
+
+- **`/api/*` and `/llms.txt` were indexable on production.** A page carries its own meta tag, but a
+  JSON response or a text file has no `<head>`, and only staging sent `X-Robots-Tag`. A lead export
+  link pasted somewhere public, or `/llms.txt` itself, could turn up as a search result with no
+  title. The middleware now sends `X-Robots-Tag: noindex` on every `/api/*` response in every
+  environment, and `public/_headers` sends it on `/llms.txt` — `noindex` only, so the links it lists
+  are still followed. Pages, the contact page and RSS stay indexable. Raised by a reader on r/astrojs
+- **`staging-headers` would have been fooled by that rule.** It asked whether `_headers` mentioned
+  `X-Robots-Tag` anywhere, so the `/llms.txt` rule read as the staging noindex already in place and
+  it wrote nothing — every staging page indexable, and a dim "already present" in the build log. It
+  now looks inside the `/*` block only
+- **`check:drift` D11** reports a site missing either rule, and says plainly when a site copied the
+  `/llms.txt` rule without the current `staging-headers.mjs`: staging is indexable
+
 ## 2026-12-08 — 0.2.4: recon keeps the old site's PDFs
 
 - **recon dropped every document on the old site.** It filtered archived URLs with a file extension
