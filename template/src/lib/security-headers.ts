@@ -23,3 +23,12 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 /** The value scripts/staging-headers.mjs writes into _headers on a non-production build. */
 export const STAGING_ROBOTS = 'noindex, nofollow, noarchive';
+
+/**
+ * The value for responses that are not pages, on PRODUCTION too: every /api/* response (from
+ * src/middleware.ts) and /llms.txt (from public/_headers). Without it, a lead export link or an
+ * API error someone pasted into a forum, or /llms.txt itself, can be indexed as a search result —
+ * a page with no title, no description and nothing a reader came for. noindex only: nofollow would
+ * stop a crawler walking the links llms.txt exists to list. RSS stays indexable on purpose.
+ */
+export const NON_PAGE_ROBOTS = 'noindex';

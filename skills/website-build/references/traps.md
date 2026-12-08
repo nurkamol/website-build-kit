@@ -247,6 +247,17 @@ CSP, Referrer-Policy and staging noindex; `/contact/` shows none of them. Found 
 staging noindex) to every response that is not prerendered, and `public/_headers` carries the same
 list for files. `test:gates` compares the two.
 
+On **production** the same gap is narrower and still there: a page carries its own meta tag, but a
+JSON response or a text file has no `<head>`, so `/api/*` and `/llms.txt` were indexable — a lead
+export link pasted somewhere public turns up as a search result with no title. The middleware sends
+`X-Robots-Tag: noindex` on `/api/*` in every environment, and `public/_headers` sends it on
+`/llms.txt`. `noindex` only: `llms.txt` exists to list links, so they are still followed. RSS stays
+indexable. ⚠ That `/llms.txt` rule put an `X-Robots-Tag` into `_headers` on production too, and
+`staging-headers.mjs` had asked whether the *file* mentioned the header: it read the rule as the
+staging noindex already in place and wrote nothing, so every staging page would have gone out
+indexable. It now looks inside the `/*` block only, and `check:drift` D11 names a site that copied
+the rule without the script.
+
 ### A cover photo on a portrait screen is drawn far wider than `100vw`
 
 ⚠ **`sizes="100vw"` is wrong for a full-screen hero on a phone.** The photo is cropped to the

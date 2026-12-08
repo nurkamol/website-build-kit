@@ -28,6 +28,17 @@
 /img/photos/*
   Cache-Control: public, max-age=2592000
 
+# ── Not a page, so not a search result ───────────────────────────────────────
+#
+# /llms.txt is for AI assistants, not a search results page: indexed, it shows
+# up as a bare text file with no title. noindex only — its links should still be
+# followed. Same value as NON_PAGE_ROBOTS in src/lib/security-headers.ts, which
+# src/middleware.ts sends on every /api/* response. On staging this combines with
+# the site-wide noindex below; that is fine.
+
+/llms.txt
+  X-Robots-Tag: noindex
+
 # ── Security headers ─────────────────────────────────────────────────────────
 #
 # ⚠ KEEP IN STEP WITH src/lib/security-headers.ts. This file covers everything

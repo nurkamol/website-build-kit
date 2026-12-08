@@ -51,7 +51,23 @@ if (!file) {
   process.exit(1);
 }
 
-if (readFileSync(file, 'utf8').includes('X-Robots-Tag')) {
+/*
+ * ⚠ PRESENT IN THE `/*` BLOCK, NOT ANYWHERE IN THE FILE.
+ *
+ * public/_headers carries `X-Robots-Tag: noindex` for /llms.txt on production
+ * too. Asking whether the file mentions the header at all read that rule as
+ * "already done" and wrote nothing, so every staging page would have gone out
+ * indexable while this printed a dim, reassuring line.
+ */
+const starBlock = (text) => {
+  const ls = text.split('\n');
+  const i = ls.findIndex((l) => l.trim() === '/*');
+  if (i === -1) return '';
+  const end = ls.findIndex((l, n) => n > i && /^\S/.test(l));
+  return ls.slice(i + 1, end === -1 ? undefined : end).join('\n');
+};
+
+if (/X-Robots-Tag/.test(starBlock(readFileSync(file, 'utf8')))) {
   console.log(`${DIM}· X-Robots-Tag already present in ${file}${RESET}`);
   process.exit(0);
 }

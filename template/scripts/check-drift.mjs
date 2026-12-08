@@ -441,6 +441,44 @@ add(
           : ''),
 );
 
+/* ── D11 · production noindex on what is not a page ──────────────────────── */
+
+/*
+ * ⚠ ON PRODUCTION, /api/* AND /llms.txt WERE INDEXABLE.
+ *
+ *   Staging sent noindex on every response; production sent it on nothing,
+ *   because pages carry their own meta tag and a JSON response or a text file
+ *   has no <head> to carry one. A lead export link pasted somewhere public, or
+ *   /llms.txt itself, could turn up as a search result with no title. Raised by
+ *   a reader on r/astrojs. Until 0.2.5.
+ */
+const mwSrc = read(join('src', 'middleware.ts'));
+const headersSrc = read(join('public', '_headers'));
+const hasLlms = existsSync(join('src', 'pages', 'llms.txt.ts'));
+const apiNoindex = !!mwSrc && /startsWith\('\/api\/'\)/.test(mwSrc) && /X-Robots-Tag/.test(mwSrc);
+const llmsNoindex = !hasLlms || (!!headersSrc && /^\/llms\.txt\s*\n\s+X-Robots-Tag:\s*noindex/m.test(headersSrc));
+const d11Missing = [!apiNoindex && '/api/* (src/middleware.ts)', !llmsNoindex && '/llms.txt (public/_headers)'].filter(Boolean);
+/* The worse half-copy: the /llms.txt rule with the OLD staging-headers, which reads any X-Robots-Tag
+   in the file as its own and writes nothing — every staging page indexable, and a dim "already
+   present" line in the build log. */
+const stagingSrc = read(join('scripts', 'staging-headers.mjs'));
+const stagingFooled =
+  !!stagingSrc && !!headersSrc && /^\/llms\.txt/m.test(headersSrc) && !/starBlock/.test(stagingSrc);
+add(
+  'D11',
+  'Production noindex on API routes and llms.txt',
+  !mwSrc ? 'n/a' : d11Missing.length || stagingFooled ? 'drift' : 'ok',
+  !mwSrc
+    ? 'no src/middleware.ts — this site has no Worker-rendered routes from the kit'
+    : stagingFooled
+      ? '⚠ STAGING IS INDEXABLE: public/_headers has the /llms.txt noindex rule, and this scripts/staging-headers.mjs reads it as ' +
+        'the site-wide one and writes nothing. Copy scripts/staging-headers.mjs from the current kit, rebuild staging, and `curl -sI` a page'
+      : d11Missing.length
+      ? `⚠ indexable on production: ${d11Missing.join(' and ')}. Copy src/middleware.ts and src/lib/security-headers.ts, ` +
+        'add the /llms.txt rule from public/_headers, and copy scripts/staging-headers.mjs — the old one reads that rule as the staging noindex and writes nothing'
+      : 'every /api/* response and /llms.txt send X-Robots-Tag: noindex; pages keep their own meta tag',
+);
+
 /* ── report ───────────────────────────────────────────────────────────────── */
 
 if (json) {

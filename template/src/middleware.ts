@@ -1,12 +1,12 @@
 import { defineMiddleware } from 'astro:middleware';
 import { site } from './data/site';
-import { SECURITY_HEADERS, STAGING_ROBOTS } from './lib/security-headers';
+import { NON_PAGE_ROBOTS, SECURITY_HEADERS, STAGING_ROBOTS } from './lib/security-headers';
 
 /**
  * Headers for the responses the Worker renders per request — the form page(s) with
  * `prerender = false` and /api/*. Everything prerendered is a file and gets them from
  * public/_headers instead (see src/lib/security-headers.ts for why both exist). A header the route
- * already set is left alone.
+ * already set is left alone. /api/* is noindex on production as well as staging.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
@@ -18,6 +18,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!out.headers.has(name)) out.headers.set(name, value);
   }
-  if (!site.indexable && !out.headers.has('X-Robots-Tag')) out.headers.set('X-Robots-Tag', STAGING_ROBOTS);
+  if (!out.headers.has('X-Robots-Tag')) {
+    /* Staging: nothing is indexable. Production: pages are, /api/* never is — a lead export link or
+       a JSON error is not a search result. */
+    if (!site.indexable) out.headers.set('X-Robots-Tag', STAGING_ROBOTS);
+    else if (context.url.pathname.startsWith('/api/')) out.headers.set('X-Robots-Tag', NON_PAGE_ROBOTS);
+  }
   return out;
 });

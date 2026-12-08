@@ -85,6 +85,7 @@ Kept short — `CHANGELOG.md` carries the detail.
 | Photography in discovery | Finding out at phase 5 that no usable photos exist |
 | `BUILD-STATE.md` stub | A blank page at the moment a build starts |
 | `X-Robots-Tag` on staging | Non-HTML — a PDF has no `<head>` for a meta tag |
+| `X-Robots-Tag` on `/api/*` and `/llms.txt` in production | A lead export link or the AI summary file indexed as a search result with no title |
 | Staging badge | A staging build quietly indexable, competing with production |
 | `npm run dns` | A migration taking the client's email with it — silently |
 | SEO baseline diff | Metadata parity lost in a rebuild, argued about instead of diffed |

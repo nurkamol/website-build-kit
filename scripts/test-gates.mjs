@@ -449,6 +449,21 @@ describe('security headers');
     ok: /isPrerendered\) return/.test(mw) && mw.includes('SECURITY_HEADERS') && mw.includes('STAGING_ROBOTS') && mw.includes('site.indexable'),
     detail: 'src/middleware.ts no longer skips prerendered responses, or stopped adding the headers / the staging noindex',
   });
+  /* Not-a-page noindex on production: /api/* from the middleware, /llms.txt from _headers, one value. */
+  const nonPage = /export const NON_PAGE_ROBOTS = '([^']+)'/.exec(ts)?.[1];
+  const llmsBlock = headersFile.split(/\n(?=\S)/).find((b) => b.startsWith('/llms.txt\n')) ?? '';
+  results.push({
+    gate: currentGate,
+    label: 'production sends noindex on /api/* and /llms.txt, with the same value',
+    ok:
+      !!nonPage &&
+      /pathname\.startsWith\('\/api\/'\)/.test(mw) &&
+      mw.includes('NON_PAGE_ROBOTS') &&
+      llmsBlock.includes(`X-Robots-Tag: ${nonPage}`),
+    detail: !nonPage
+      ? 'no NON_PAGE_ROBOTS in security-headers.ts'
+      : 'src/middleware.ts no longer sends it on /api/*, or public/_headers has no /llms.txt rule with the same value',
+  });
 }
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -663,6 +678,23 @@ gate('already present — idempotent, exits 0 without a second copy', {
   then: (dir) => {
     const n = readHeaders(dir).split('\n').filter((l) => l.includes('X-Robots-Tag')).length;
     return n === 1 ? null : `${n} X-Robots-Tag lines after a second run`;
+  },
+});
+
+// The rule for /llms.txt carries X-Robots-Tag on production too. Asking whether
+// the FILE mentioned the header read that as "already present" and wrote
+// nothing, leaving every staging page indexable.
+gate('a noindex on one path is not the site-wide one — still writes it', {
+  script: 'staging-headers.mjs',
+  files: { 'dist/client/_headers': headersFile + '\n/llms.txt\n  X-Robots-Tag: noindex\n' },
+  env: { PUBLIC_SITE_ENV: 'staging' },
+  expect: 0,
+  then: (dir) => {
+    const out = readHeaders(dir);
+    const star = out.split(/\n(?=\S)/).find((b) => b.startsWith(STAR + '\n')) ?? '';
+    return /X-Robots-Tag: noindex, nofollow, noarchive/.test(star)
+      ? null
+      : `the ${STAR} block has no noindex — the /llms.txt rule was read as already present`;
   },
 });
 
@@ -4853,6 +4885,57 @@ gate('a recon that keeps documents is not reported', {
   setup: initRepo,
   expect: 0,
   contains: 'nothing behind',
+});
+
+/*
+ * ── D11 · production noindex on /api/* and /llms.txt ──────────────────────
+ *
+ * Missing on a site from before 0.2.5, and worse when half-copied: the /llms.txt
+ * rule with the old staging-headers, which then writes no staging noindex at all.
+ */
+const D11_BASE = {
+  'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.2.4' } }),
+  'scripts/optimize-media.mjs': CURRENT_PIPELINE,
+  'scripts/check-contrast.mjs': KIT_CONTRAST,
+  'src/pages/index.astro': '<p>x</p>\n',
+  'src/pages/llms.txt.ts': 'export const GET = () => new Response("");\n',
+};
+const OLD_MW = "if (!site.indexable && !out.headers.has('X-Robots-Tag')) out.headers.set('X-Robots-Tag', STAGING_ROBOTS);\n";
+const NEW_MW = "else if (context.url.pathname.startsWith('/api/')) out.headers.set('X-Robots-Tag', NON_PAGE_ROBOTS);\n";
+const LLMS_RULE = '/llms.txt\n  X-Robots-Tag: noindex\n\n/' + '*\n  X-Content-Type-Options: nosniff\n';
+
+gate('a site that sends no production noindex on /api/* or /llms.txt reads as drift', {
+  script: 'check-drift.mjs',
+  files: { ...D11_BASE, 'src/middleware.ts': OLD_MW, 'public/_headers': '/' + '*\n  X-Content-Type-Options: nosniff\n' },
+  setup: initRepo,
+  expect: 0,
+  contains: 'indexable on production: /api/* (src/middleware.ts) and /llms.txt (public/_headers)',
+});
+
+gate('the /llms.txt rule with the old staging-headers reads as staging indexable', {
+  script: 'check-drift.mjs',
+  files: {
+    ...D11_BASE,
+    'src/middleware.ts': NEW_MW,
+    'public/_headers': LLMS_RULE,
+    'scripts/staging-headers.mjs': "if (readFileSync(file, 'utf8').includes('X-Robots-Tag')) process.exit(0);\n",
+  },
+  setup: initRepo,
+  expect: 0,
+  contains: 'STAGING IS INDEXABLE',
+});
+
+gate('a site with both rules and the current staging-headers is not reported', {
+  script: 'check-drift.mjs',
+  files: {
+    ...D11_BASE,
+    'src/middleware.ts': NEW_MW,
+    'public/_headers': LLMS_RULE,
+    'scripts/staging-headers.mjs': 'const starBlock = (t) => t;\n',
+  },
+  setup: initRepo,
+  expect: 0,
+  contains: 'every /api/* response and /llms.txt send',
 });
 
 gate('an unstamped site is named as such', {
