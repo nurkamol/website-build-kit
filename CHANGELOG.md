@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11 — 0.2.6: Astro 7.5
+
+- **The template's lockfile moves to Astro 7.5.0**, with `@astrojs/cloudflare` 14.4.11, `@astrojs/rss`
+  4.0.20 and `@astrojs/sitemap` 3.7.7, all inside the ranges `package.json` already allowed. Astro 7.5
+  lists no breaking changes, and nothing it adds is on by default, so the template itself is
+  unchanged. Checked with a production build under `wrangler dev`: security headers on pages and the
+  Worker-rendered routes, `noindex` on `/llms.txt` and `/api/*`, and the form endpoint refusing a bad submission with 422
+- **`@astrojs/check` stays on 0.9.10.** 0.9.12 pulls in `@astrojs/language-server` 2.17.4, which
+  fails on every `.astro` file with `convertToTsx is not a function` and checks an empty file in its
+  place; the upstream type-checking packages were all published this week. A site that runs `npm update` on its own
+  gets that version too: if `astro check` prints "error transforming … to TSX", pin
+  `@astrojs/check@0.9.10` until upstream fixes it
+
 ## 2026-12-08 — 0.2.5: production noindex on API routes and llms.txt
 
 - **`/api/*` and `/llms.txt` were indexable on production.** A page carries its own meta tag, but a
